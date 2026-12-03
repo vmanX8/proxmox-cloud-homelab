@@ -132,6 +132,16 @@ pvesm status
 
 **Limits.** The SMART result covers the tested drive and period. Sustained transfers through the caddy, guest workload startup after the change, and media-server integration were not tested.
 
+### Subsequent operational verification — 3 December 2026
+
+Following a Proxmox package update to manager 9.3.1, the host booted kernel `7.0.14-31-pve`. The external `alx-wol/3.3` DKMS module was built/installed for that kernel, and module resolution selected `updates/dkms/alx.ko`. The guest used for course labs started, responded to the QEMU Guest Agent, and was then shut down normally.
+
+A guarded 64 MiB write/read check on the mounted ext4 disk completed without reported I/O errors; transfer observations were approximately 68 MB/s writing and 88 MB/s reading. SMART reallocated/pending/uncorrectable sector counts remained zero; the historical UDMA CRC count remained unchanged at 12.
+
+The operator subsequently reported a successful remote shutdown/wake/reconnection using the existing ESP32/Tailscale workflow. A **new host boot** was supported by the boot timestamp and the running kernel; after reconnect, failed systemd units remained zero, both original Proxmox storage pools were active, and the ext4 media filesystem was mounted. `Wake-on: pg` was still reported. An application UDP ACK transcript from the launcher was **not separately supplied** for this run, and the prior failures of default `tailscale ping` to the DERP-only ESP32 do not assess its UDP wake listener. A UDP acknowledgment, when present, indicates submission, not proof of boot; boot was checked independently here.
+
+**Remaining limits:** this was a short 64 MiB disk check rather than a sustained endurance test. No backup restore drill, additional memory test, or media-server deployment was performed.
+
 ## Next labs
 
 - [02 — Linux Networking and the `vmbr0` bridge](02-linux-networking.md)
