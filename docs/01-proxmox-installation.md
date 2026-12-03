@@ -105,6 +105,43 @@ Normal reboots and shutdowns should be initiated with guest workloads taken into
 
 **Not claimed:** any specific disk partitioning scheme, installer screenshots, production hardening, completed VM deployments, public Internet access, or a multi-node Proxmox cluster.
 
+## Secondary SATA storage maintenance
+
+A laptop optical bay can accept a secondary SATA drive through a compatible caddy. This host uses a separate GPT partition with ext4 for ordinary files. A host mount keeps those files accessible to Linux. Proxmox Directory Storage is useful when Proxmox needs to manage content such as ISOs, backups, or guest disks on that filesystem. LVM and LVM-thin provide block volumes for guest disks. [Proxmox VE storage reference](https://pve.proxmox.com/pve-docs/pve-admin-guide.pdf#page=168)
+
+### Procedure
+
+1. Inventory the boot disk, root filesystem, guest storage, and running guests. Verify recent backups for important workloads. Shut down the host normally and follow the laptop's service instructions for disconnecting power and fitting the caddy.
+2. After boot, map the secondary disk to its persistent `/dev/disk/by-id` link using its model, capacity, and serial. Keep the actual identifier locally. Inspect current-boot kernel messages, the link speed, and SMART attributes. Run an extended SMART self-test if the drive supports it, then check the self-test log and compare sector and CRC counters. Investigate I/O errors, link resets, or new media errors before proceeding. [smartctl manual](https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html)
+3. Confirm that the selected disk and its partitions are unmounted and unused by host processes, guest passthrough, LVM, and Proxmox storage. Check `/etc/fstab` as well. **Partitioning and formatting destroy access to the existing data.** After confirming the exact target and approving the deletion, create a GPT and one aligned Linux partition, then create ext4 on the verified partition link. [Partitioning with sfdisk](https://man7.org/linux/man-pages/man8/sfdisk.8.html) · [Creating ext4](https://man7.org/linux/man-pages/man8/mke2fs.8.html)
+4. Back up `/etc/fstab` and choose an empty mount directory. Record the ext4 filesystem UUID from `blkid`. Add an entry like the example below, validate the table with `findmnt --verify`, run `systemctl daemon-reload`, and mount the specific directory. The `nofail` option lets the host boot with the secondary disk absent. Verify the mount before writing files to the directory. [fstab reference](https://man7.org/linux/man-pages/man5/fstab.5.html) · [systemd mount options](https://www.freedesktop.org/software/systemd/man/latest/systemd.mount.html#nofail)
+
+```fstab
+UUID=<filesystem-uuid> /mnt/secondary-media ext4 defaults,nofail 0 2
+```
+
+After a planned reboot, verify the boot time and check the exact mount point before issuing any manual mount. Check the original Proxmox storage pools separately. The mount path below is an example.
+
+```bash
+uptime -s
+findmnt --mountpoint /mnt/secondary-media -o TARGET,SOURCE,FSTYPE,UUID
+pvesm status
+```
+
+**Verified on this host.** Linux detected the secondary caddy drive over SATA. Its extended SMART self-test completed without error. Reallocated, pending, and uncorrectable sector counts stayed at zero. The existing CRC count did not increase during the observed checks. After a controlled reboot, the ext4 filesystem mounted automatically with the configured UUID, and both existing Proxmox storage pools reported active.
+
+**Limits.** The SMART result covers the tested drive and period. Sustained transfers through the caddy, guest workload startup after the change, and media-server integration were not tested.
+
+### Subsequent operational verification — 3 December 2026
+
+Following a Proxmox package update to manager 9.3.1, the host booted kernel `7.0.14-31-pve`. The external `alx-wol/3.3` DKMS module was built/installed for that kernel, and module resolution selected `updates/dkms/alx.ko`. The guest used for course labs started, responded to the QEMU Guest Agent, and was then shut down normally.
+
+A guarded 64 MiB write/read check on the mounted ext4 disk completed without reported I/O errors; transfer observations were approximately 68 MB/s writing and 88 MB/s reading. SMART reallocated/pending/uncorrectable sector counts remained zero; the historical UDMA CRC count remained unchanged at 12.
+
+The operator subsequently reported a successful remote shutdown/wake/reconnection using the existing ESP32/Tailscale workflow. A **new host boot** was supported by the boot timestamp and the running kernel; after reconnect, failed systemd units remained zero, both original Proxmox storage pools were active, and the ext4 media filesystem was mounted. `Wake-on: pg` was still reported. An application UDP ACK transcript from the launcher was **not separately supplied** for this run, and the prior failures of default `tailscale ping` to the DERP-only ESP32 do not assess its UDP wake listener. A UDP acknowledgment, when present, indicates submission, not proof of boot; boot was checked independently here.
+
+**Remaining limits:** this was a short 64 MiB disk check rather than a sustained endurance test. No backup restore drill, additional memory test, or media-server deployment was performed.
+
 ## Next labs
 
 - [02 — Linux Networking and the `vmbr0` bridge](02-linux-networking.md)
