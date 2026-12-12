@@ -15,12 +15,15 @@ Rather than following tutorials without understanding the underlying concepts, I
 | Component | Configuration |
 |---|---|
 | Host machine | Toshiba Satellite C75-A |
-| Hypervisor | Proxmox VE 9.2.2 |
+| Hypervisor | Proxmox VE 9.3.1 (12 December 2026 baseline) |
+| Installed memory | 16 GB DDR3 (2 × 8 GB) |
 | Operating system | Debian-based Proxmox VE |
 | Kernel (initial setup) | 7.0.2-6-pve |
 | Network adapter | Qualcomm Atheros AR8162 |
 | Network configuration | Linux bridge (`vmbr0`) |
 | Remote power management | Wake-on-LAN |
+
+The host operates on demand. Initial RAM checks passed and overall hardware acceptance is blocked pending cooling and temperature verification. [RAM and thermal baseline](docs/01-proxmox-installation.md#ram-and-thermal-baseline--12-december-2026)
 
 ## Completed Work
 
