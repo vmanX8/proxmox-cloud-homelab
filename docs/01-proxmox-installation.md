@@ -130,7 +130,7 @@ pvesm status
 
 **Verified on this host.** Linux detected the secondary caddy drive over SATA. Its extended SMART self-test completed without error. Reallocated, pending, and uncorrectable sector counts stayed at zero. The existing CRC count did not increase during the observed checks. After a controlled reboot, the ext4 filesystem mounted automatically with the configured UUID, and both existing Proxmox storage pools reported active.
 
-**Limits.** The SMART result covers the tested drive and period. Sustained transfers through the caddy, guest workload startup after the change, and media-server integration were not tested.
+**Limits.** The SMART result covers the tested drive and period. At that checkpoint, sustained transfers through the caddy, guest workload startup, and media-server integration had not been tested.
 
 ### Subsequent operational verification — 3 December 2026
 
@@ -141,6 +141,36 @@ A guarded 64 MiB write/read check on the mounted ext4 disk completed without rep
 The operator subsequently reported a successful remote shutdown/wake/reconnection using the existing ESP32/Tailscale workflow. A **new host boot** was supported by the boot timestamp and the running kernel; after reconnect, failed systemd units remained zero, both original Proxmox storage pools were active, and the ext4 media filesystem was mounted. `Wake-on: pg` was still reported. An application UDP ACK transcript from the launcher was **not separately supplied** for this run, and the prior failures of default `tailscale ping` to the DERP-only ESP32 do not assess its UDP wake listener. A UDP acknowledgment, when present, indicates submission, not proof of boot; boot was checked independently here.
 
 **Remaining limits:** this was a short 64 MiB disk check rather than a sustained endurance test. No backup restore drill, additional memory test, or media-server deployment was performed.
+
+## RAM and thermal baseline — 12 December 2026
+
+The host recognized **16 GB installed (2 × 8 GB DDR3)** and Linux exposed approximately 15 GiB. Both modules reported 1600 MT/s in SMBIOS. A 10-minute Linux `stress-ng` verification run using 8 GiB passed. The lab guest started, answered a QEMU Guest Agent ping, and shut down cleanly.
+
+The operator reported **one complete Memtest86+ 7.20 pass with zero errors**. It detected 15.8 GB at DDR3-1596 with timings of 11-11-11-28. The second pass reached 39% at the last observation, 50m 05s after the start. Proxmox booted normally afterward. This met the RAM acceptance criterion of one complete pass with zero errors. [Memtest86+ v7.20](https://github.com/memtest86plus/memtest86plus/blob/v7.20/README.md)
+
+**Thermal blocker.** During Memtest86+, the displayed CPU temperature reached 104–105 °C. Intel specifies 105 °C for the Core i5-3230M junction temperature. Overall hardware acceptance is **blocked** pending verification of the readings and cooling performance. Additional stress tests and sustained media-server use remain on hold. The supervised playback check below was limited to one file. The host operates on demand and is shut down normally after use. [Intel Core i5-3230M specifications](https://www.intel.com/content/www/us/en/products/sku/72164/intel-core-i53230m-processor-3m-cache-up-to-3-20-ghz-rpga/specifications.html)
+
+**Post-boot operational check.** The expected kernel was running, the checked Proxmox services and both existing storage pools were active, and the ext4 filesystem was mounted by its expected UUID. Wake-on-LAN was enabled in the NIC settings. A new remote wake was outside this check. With guests stopped, the first CPU package reading was 69 °C and the subsequent samples were 54–56 °C. Linux recorded thermal throttling events earlier in the current boot, and the sampled counter held steady over about two minutes at idle. The operator observed airflow. Thermal acceptance remains **blocked** pending investigation of cooling under load. [Linux thermal throttling counters](https://docs.kernel.org/next/admin-guide/thermal/intel_thermal_throttle.html)
+
+### Read-only media mount and supervised playback — 12–13 December 2026
+
+A Debian unprivileged LXC used its own SSD-backed root volume and a read-only bind mount of one subdirectory on the secondary HDD. Before creating the bind mount, I verified that the host mount point was backed by the expected ext4 filesystem UUID. This matters when an optional disk uses `nofail` in `fstab`. The mount was verified inside the CT, and the media service account could read the sample.
+
+The host and container paths below are examples. Set `ctid` to the intended container ID and use an unused mount slot. Run the `findmnt` check first and compare the UUID with the recorded value before configuring the CT. Run `pct set` with the CT stopped. [Proxmox CT mount point options](https://github.com/proxmox/pve-docs/blob/master/generated/pct.conf.5-opts.adoc#readme)
+
+```bash
+findmnt --mountpoint /mnt/secondary-media -o TARGET,SOURCE,FSTYPE,UUID
+```
+
+```bash
+pct set "$ctid" --mp0 /mnt/secondary-media/sample,mp=/mnt/sample,ro=1
+pct start "$ctid"
+pct exec "$ctid" -- findmnt --mountpoint /mnt/sample -o TARGET,SOURCE,FSTYPE,OPTIONS
+```
+
+The operator verified local Direct Play in Plex for a single 45-second 1080p H.264 video with stereo AAC. Remote Access, Relay, and video stream transcoding were disabled. CPU package readings were 52–53 °C before, during, and after playback. A temperature alert at 85 °C was exercised with a simulated reading. The CT was shut down normally at the end of the session.
+
+The short trial covered the storage path and playback of one file. Sustained transfers, transcoding, and cooling under load remain unverified. The Memtest86+ temperature observation remains open and the host continues to operate on demand.
 
 ## Next labs
 
