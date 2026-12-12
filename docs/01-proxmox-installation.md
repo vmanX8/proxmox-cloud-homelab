@@ -150,6 +150,8 @@ The operator reported **one complete Memtest86+ 7.20 pass with zero errors**. It
 
 **Thermal blocker.** During Memtest86+, the displayed CPU temperature reached 104–105 °C. Intel specifies 105 °C for the Core i5-3230M junction temperature. Overall hardware acceptance is **blocked** pending verification of the readings and cooling performance. Additional stress tests and media-server deployment are on hold. The host operates on demand and is shut down normally after use. [Intel Core i5-3230M specifications](https://www.intel.com/content/www/us/en/products/sku/72164/intel-core-i53230m-processor-3m-cache-up-to-3-20-ghz-rpga/specifications.html)
 
+**Post-boot operational check.** The expected kernel was running, the checked Proxmox services and both existing storage pools were active, and the ext4 filesystem was mounted by its expected UUID. Wake-on-LAN was enabled in the NIC settings. A new remote wake was outside this check. With guests stopped, the first CPU package reading was 69 °C and the subsequent samples were 54–56 °C. Linux recorded thermal throttling events earlier in the current boot, and the sampled counter held steady over about two minutes at idle. The operator observed airflow. Thermal acceptance remains **blocked** pending investigation of cooling under load. [Linux thermal throttling counters](https://docs.kernel.org/next/admin-guide/thermal/intel_thermal_throttle.html)
+
 ## Next labs
 
 - [02 — Linux Networking and the `vmbr0` bridge](02-linux-networking.md)
