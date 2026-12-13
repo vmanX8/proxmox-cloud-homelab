@@ -55,6 +55,8 @@ Each lab documents the technical decisions, implementation steps, challenges enc
 | 05 | PowerShell Wake-on-LAN Automation | [View Lab 05](docs/05-powershell-wol-automation.md) |
 | 06 | ESP32 Remote Wake-on-LAN Gateway | [View Lab 06](docs/06-esp32-remote-wol-gateway.md) |
 
+[Samba access to the media drive](docs/samba-media-storage.md) explains how the Windows PC copies files to the Toshiba's HDD for local playback.
+
 ### Featured Case Study — Wake-on-LAN & Driver Troubleshooting
 
 **Challenge:** The Toshiba Satellite C75-A's Qualcomm Atheros AR8162 Ethernet adapter did not expose Wake-on-LAN capabilities through the default Linux `alx` driver.
